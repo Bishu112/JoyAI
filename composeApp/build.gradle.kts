@@ -23,11 +23,11 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.materialIconsExtended)
+            implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.material3:material3:1.13.0")
+            implementation("org.jetbrains.compose.ui:ui:1.13.0")
+            implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.okio)
@@ -39,7 +39,9 @@ kotlin {
         }
         val desktopMain by getting
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation("org.jetbrains.compose.ui:ui:1.13.0")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.material:material:1.13.0")
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kherud.llama)
         }
@@ -85,7 +87,7 @@ android {
         if (!file("$jllamaDir/target").exists()) {
             val mvn = if (System.getProperty("os.name").lowercase().contains("win")) "mvn.cmd" else "mvn"
             try {
-                exec {
+                providers.exec {
                     commandLine(mvn, "compile")
                     workingDir = jllamaDir
                 }

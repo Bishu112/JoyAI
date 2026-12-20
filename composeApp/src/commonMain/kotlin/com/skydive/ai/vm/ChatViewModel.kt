@@ -10,6 +10,7 @@ import com.skydive.ai.data.FailoverRouter
 import com.skydive.ai.data.ProviderConfig
 import com.skydive.ai.data.Settings
 import com.skydive.ai.local.OfflinePreset
+import com.skydive.ai.local.fileNameOf
 import com.skydive.ai.local.modelsDir
 import com.skydive.ai.model.ChatMessage
 import com.skydive.ai.model.ChatMode
@@ -43,7 +44,7 @@ class ChatViewModel {
         private set
     var errorText by mutableStateOf<String?>(null)
         private set
-    var offlineLoaded by mutableStateOf(AppGraph.local.loadedModel?.substringAfterLast('/'))
+    var offlineLoaded by mutableStateOf(AppGraph.local.loadedModel?.let { fileNameOf(it) })
         private set
 
     val notices = mutableStateListOf<String>()
@@ -78,12 +79,23 @@ class ChatViewModel {
             val request = messages.dropLast(1).takeLast(20)
                 .map { ChatMessage(it.role, it.content) }
 
+            // Drop any partially-streamed text from a provider that failed
+            // mid-reply, so the next provider's reply starts clean.
+            fun discardPartial() {
+                messages[idx] = messages[idx].copy(content = "")
+            }
+
             val result = when (s.chatMode) {
-                ChatMode.ONLINE_ONLY -> routeOnline(request, ::append)
+                ChatMode.ONLINE_ONLY -> routeOnline(request, ::append, ::discardPartial)
                 ChatMode.OFFLINE_ONLY -> routeOffline(request, ::append)
                 ChatMode.AUTO -> {
-                    val r = routeOnline(request, ::append)
-                    if (r.ok) r else routeOffline(request, ::append)
+                    val r = routeOnline(request, ::append, ::discardPartial)
+                    if (r.ok) {
+                        r
+                    } else {
+                        discardPartial()
+                        routeOffline(request, ::append)
+                    }
                 }
             }
 
@@ -104,11 +116,13 @@ class ChatViewModel {
     private suspend fun routeOnline(
         request: List<ChatMessage>,
         append: (String) -> Unit,
+        onSwitch: () -> Unit = {},
     ): FailoverRouter.RouteResult {
         return router.route(
             messages = request,
             onDelta = append,
             onSwitch = { from, to, reason ->
+                onSwitch()
                 notice("$from failed ($reason) - switched to $to")
             },
         )
@@ -126,10 +140,13 @@ class ChatViewModel {
             )
         }
         return try {
-            withContext(Dispatchers.Default) {
+            val generated = withContext(Dispatchers.Default) {
                 engine.generate(request, store.settings.systemPrompt, store.settings.maxTokens, append)
             }
-            val name = engine.loadedModel?.substringAfterLast('/') ?: "offline"
+            if (generated.isEmpty()) {
+                return FailoverRouter.RouteResult(false, null, "Offline engine produced no output.")
+            }
+            val name = engine.loadedModel?.let { fileNameOf(it) } ?: "offline"
             notice("All online providers failed - answering with offline model $name")
             FailoverRouter.RouteResult(true, "Offline ($name)", null)
         } catch (e: CancellationException) {

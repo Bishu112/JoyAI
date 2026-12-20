@@ -24,6 +24,10 @@ interface LocalEngine {
 
 expect fun createLocalEngine(): LocalEngine
 
+/** File name from a path stored on either platform (handles '/' and '\\'). */
+fun fileNameOf(path: String): String =
+    path.replace('\\', '/').substringAfterLast('/')
+
 /** Directory where GGUF model files are downloaded to. */
 expect fun modelsDir(): Path
 

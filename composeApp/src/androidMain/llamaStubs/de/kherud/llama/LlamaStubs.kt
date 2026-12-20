@@ -18,6 +18,8 @@ class ModelParameters {
     fun setThreads(nThreads: Int): ModelParameters = unsupported()
 }
 
+class Pair<K, V>(val key: K, val value: V)
+
 class InferenceParameters(prompt: String) {
     fun setMessages(systemMessage: String, messages: List<Pair<String, String>>): InferenceParameters = unsupported()
     fun setUseChatTemplate(useChatTemplate: Boolean): InferenceParameters = unsupported()

@@ -8,6 +8,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.utils.io.readAvailable
 import okio.FileSystem
 import okio.Path
+import okio.Path.Companion.toPath
 import okio.buffer
 
 class ModelDownloader(private val client: HttpClient) {
@@ -23,8 +24,9 @@ class ModelDownloader(private val client: HttpClient) {
             if (status !in 200..299) throw ApiException(status, "Download failed (HTTP $status)")
 
             val total = response.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: -1L
-            val part = dest.parent!!.resolve(dest.name + ".part")
-            FileSystem.SYSTEM.createDirectories(dest.parent!!)
+            val parent = dest.parent ?: ".".toPath()
+            val part = parent.resolve(dest.name + ".part")
+            FileSystem.SYSTEM.createDirectories(parent)
             FileSystem.SYSTEM.delete(part, mustExist = false)
 
             val channel = response.bodyAsChannel()

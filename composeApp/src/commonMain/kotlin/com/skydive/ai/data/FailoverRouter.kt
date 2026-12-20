@@ -150,7 +150,7 @@ class FailoverRouter(private val store: SettingsStore, private val api: ApiClien
     }
 
     private fun classify(e: ApiException): FailType {
-        val msg = e.message.lowercase()
+        val msg = e.message.orEmpty().lowercase()
         val quotaish = listOf(
             "quota", "insufficient", "billing", "credits", "payment",
             "limit exceeded", "rate limit", "too many", "exhausted",

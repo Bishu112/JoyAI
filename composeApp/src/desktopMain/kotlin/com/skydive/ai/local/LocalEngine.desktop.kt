@@ -26,7 +26,7 @@ class DesktopLocalEngine : LocalEngine {
                 .setCtxSize(2048)
                 .setThreads(Runtime.getRuntime().availableProcessors().coerceIn(2, 8)),
         )
-        loadedModel = path.substringAfterLast('/')
+        loadedModel = fileNameOf(path)
     }
 
     override fun unload() {
@@ -43,7 +43,7 @@ class DesktopLocalEngine : LocalEngine {
     ): String {
         val m = model ?: return ""
         val params = InferenceParameters("")
-            .setMessages(systemPrompt, messages.map { it.role to it.content })
+            .setMessages(systemPrompt, messages.map { de.kherud.llama.Pair(it.role, it.content) }.toMutableList())
             .setUseChatTemplate(true)
             .setNPredict(maxTokens)
             .setTemperature(0.7f)
