@@ -17,7 +17,7 @@ Built as a free alternative to paid screen-agent apps like Skydive AI / Joyride 
 
 ## Download
 
-Latest APK (built by GitHub Actions):
+Latest APK:
 
 **[Download JoyAI APK](https://github.com/Bishu112/JoyAI/releases/latest/download/JoyAI-debug.apk)**
 
